@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de libros de Asimov</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-4" style="max-width: 760px;">
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h1 class="h3 mb-1">Libros de Isaac Asimov</h1>
+      <p class="text-muted mb-3">Marca los libros que ya tienes. Tu progreso se guarda en este navegador.</p>
+
+      <div class="d-flex justify-content-between small mb-1">
+        <span id="contador">0 de 53</span>
+        <span id="porcentaje">0%</span>
+      </div>
+      <div class="progress mb-3" role="progressbar" aria-label="Progreso">
+        <div id="barra" class="progress-bar bg-success" style="width: 0%"></div>
+      </div>
+
+      <div class="row g-2 align-items-center">
+        <div class="col-sm-7">
+          <input id="buscador" type="search" class="form-control" placeholder="Buscar libro...">
+        </div>
+        <div class="col-sm-5 d-flex gap-2">
+          <button id="marcarTodos" class="btn btn-outline-success btn-sm flex-fill">Marcar todos</button>
+          <button id="desmarcarTodos" class="btn btn-outline-secondary btn-sm flex-fill">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <ul id="lista" class="list-group list-group-flush"></ul>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const libros = [
+    "Yo, robot",
+    "El robot completo",
+    "Sueños robot",
+    "Visiones robot",
+    "Bóvedas de acero",
+    "El sol desnudo",
+    "Los robots del amanecer",
+    "Robots e imperio",
+    "Trilogía del imperio",
+    "Fundación",
+    "Fundación e imperio",
+    "Segunda Fundación",
+    "Los límites de la Fundación",
+    "Fundación y Tierra",
+    "Preludio a la Fundación",
+    "Hacia la Fundación",
+    "El fin de la eternidad",
+    "Viaje alucinante",
+    "Los propios dioses",
+    "Viaje alucinante II",
+    "Némesis",
+    "Anochecer",
+    "Estoy en Puertomarte sin Hilda",
+    "Cuentos de los viudos negros",
+    "Cuentos completos I",
+    "Cuentos completos II",
+    "Adiós a la Tierra",
+    "Lucky Starr 1",
+    "Lucky Starr 2",
+    "El Cercano Oriente",
+    "La Tierra de Canaán",
+    "Los egipcios",
+    "Los griegos",
+    "La República romana",
+    "El Imperio romano",
+    "Constantinopla",
+    "La alta Edad Media",
+    "La formación de Inglaterra",
+    "La formación de Francia",
+    "La formación de América del Norte",
+    "El nacimiento de los Estados Unidos",
+    "Los Estados Unidos desde 1816",
+    "Los Estados Unidos desde el final de la guerra civil hasta la primera guerra mundial",
+    "Momentos estelares de la ciencia",
+    "Breve historia de la química",
+    "El universo",
+    "Grandes ideas de la ciencia",
+    "Cien preguntas básicas sobre la ciencia",
+    "El electrón zurdo",
+    "Historia y cronología de la ciencia y los descubrimientos",
+    "Historia y cronología del mundo",
+    "Guía de la Tierra y el espacio",
+    "Yo, Asimov"
+  ];
+
+  const STORAGE_KEY = "asimov-libros-marcados";
+  let marcados = new Set();
+
+  try {
+    marcados = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY)) || []);
+  } catch (e) {
+    marcados = new Set();
+  }
+
+  const lista = document.getElementById("lista");
+  const buscador = document.getElementById("buscador");
+
+  function guardar() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...marcados]));
+    } catch (e) { /* el almacenamiento puede no estar disponible */ }
+  }
+
+  function actualizarContador() {
+    const total = libros.length;
+    const n = marcados.size;
+    document.getElementById("contador").textContent = `${n} de ${total}`;
+    const pct = Math.round((n / total) * 100);
+    document.getElementById("porcentaje").textContent = `${pct}%`;
+    const barra = document.getElementById("barra");
+    barra.style.width = pct + "%";
+  }
+
+  function render() {
+    lista.innerHTML = "";
+    libros.forEach((titulo, i) => {
+      const id = `libro-${i}`;
+      const li = document.createElement("li");
+      li.className = "list-group-item d-flex align-items-center gap-3";
+      li.dataset.texto = titulo.toLowerCase();
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.className = "form-check-input mt-0";
+      check.id = id;
+      check.checked = marcados.has(i);
+      check.addEventListener("change", () => {
+        check.checked ? marcados.add(i) : marcados.delete(i);
+        guardar();
+        actualizarContador();
+        li.classList.toggle("text-decoration-line-through", check.checked);
+        li.classList.toggle("text-muted", check.checked);
+      });
+
+      const label = document.createElement("label");
+      label.htmlFor = id;
+      label.className = "flex-grow-1 mb-0 user-select-none";
+      label.style.cursor = "pointer";
+      label.textContent = `${i + 1}. ${titulo}`;
+
+      li.classList.toggle("text-decoration-line-through", check.checked);
+      li.classList.toggle("text-muted", check.checked);
+
+      li.append(check, label);
+      lista.appendChild(li);
+    });
+    actualizarContador();
+  }
+
+  buscador.addEventListener("input", () => {
+    const q = buscador.value.trim().toLowerCase();
+    lista.querySelectorAll("li").forEach(li => {
+      li.classList.toggle("d-none", !li.dataset.texto.includes(q));
+    });
+  });
+
+  document.getElementById("marcarTodos").addEventListener("click", () => {
+    libros.forEach((_, i) => marcados.add(i));
+    guardar();
+    render();
+  });
+
+  document.getElementById("desmarcarTodos").addEventListener("click", () => {
+    marcados.clear();
+    guardar();
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
